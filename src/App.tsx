@@ -1,5 +1,48 @@
 import { ImportPanel } from './components/ImportPanel'
+import { MappingPanel } from './components/MappingPanel'
+import sampleRaw from './fixtures/sample.jsonl?raw'
+import { useLogWorker } from './useLogWorker'
 
-export function App(props: { onFiles(files: File[]): void; onSample(): void }) {
-  return <ImportPanel {...props} />
+export function App({ workerFactory }: { workerFactory?: () => Worker }) {
+  const analysis = useLogWorker(workerFactory)
+  const importSample = () =>
+    analysis.importFiles([new File([sampleRaw], 'spanless-sample.jsonl', { type: 'application/x-ndjson' })])
+
+  if (analysis.status === 'mapping' && analysis.meta && analysis.mapping) {
+    return (
+      <MappingPanel
+        meta={analysis.meta}
+        initial={analysis.mapping}
+        onAnalyze={analysis.analyze}
+        onReset={analysis.reset}
+      />
+    )
+  }
+
+  if (analysis.status === 'analyzing' || analysis.status === 'ready') {
+    return (
+      <main>
+        <p>Spanless / Workspace</p>
+        <h1>{analysis.status === 'analyzing' ? 'Building timelines' : 'Requests'}</h1>
+        {analysis.progress && (
+          <p role="status">
+            Analyzing records · {analysis.progress.completed.toLocaleString()} /{' '}
+            {analysis.progress.total.toLocaleString()}
+          </p>
+        )}
+      </main>
+    )
+  }
+
+  return (
+    <ImportPanel
+      status={analysis.status}
+      progress={analysis.progress}
+      meta={analysis.meta}
+      error={analysis.error}
+      onFiles={analysis.importFiles}
+      onSample={importSample}
+      onReset={analysis.reset}
+    />
+  )
 }

@@ -71,19 +71,24 @@ export function normalizeRecord(
   }
 }
 
-export function analyzeRecords(records: RawRecord[], mapping: FieldMapping): AnalysisResult {
+export function analyzeRecords(
+  records: RawRecord[],
+  mapping: FieldMapping,
+  onProgress?: (completed: number) => void,
+): AnalysisResult {
   const exclusions = { ...EMPTY_EXCLUSIONS }
   const grouped = new Map<string, LogEvent[]>()
-  for (const record of records) {
+  records.forEach((record, index) => {
     const result = normalizeRecord(record, mapping)
     if ('reason' in result) {
       exclusions[result.reason] += 1
-      continue
+    } else {
+      const events = grouped.get(result.event.traceId) ?? []
+      events.push(result.event)
+      grouped.set(result.event.traceId, events)
     }
-    const events = grouped.get(result.event.traceId) ?? []
-    events.push(result.event)
-    grouped.set(result.event.traceId, events)
-  }
+    if ((index + 1) % 2000 === 0 || index === records.length - 1) onProgress?.(index + 1)
+  })
 
   const requests = new Map<string, RequestDetails>()
   for (const [traceId, events] of grouped) {

@@ -1,0 +1,8 @@
+{"timestamp":"2026-07-17T10:00:00.000Z","trace_id":"req-ok","service":"web","level":"info","message":"GET /api/orders"}
+{"timestamp":"2026-07-17T10:00:00.012Z","trace_id":"req-ok","service":"api","level":"info","message":"Loading order 42"}
+{"timestamp":"2026-07-17T10:00:00.041Z","trace_id":"req-ok","service":"api","level":"info","message":"Order loaded"}
+{"timestamp":"2026-07-17T10:01:00.000Z","trace_id":"req-failed","service":"web","level":"info","message":"POST /api/checkout"}
+{"timestamp":"2026-07-17T10:01:00.018Z","trace_id":"req-failed","service":"api","level":"info","message":"Validating checkout"}
+{"timestamp":"2026-07-17T10:01:01.442Z","trace_id":"req-failed","service":"database","level":"error","message":"Connection pool timeout"}
+{"timestamp":"2026-07-17T10:01:01.447Z","trace_id":"req-failed","service":"api","level":"error","message":"Checkout failed"}
+{"timestamp":"2026-07-17T10:01:01.452Z","trace_id":"req-failed","service":"web","level":"warn","message":"Responded 503"}
