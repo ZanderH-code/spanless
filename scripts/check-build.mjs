@@ -5,7 +5,10 @@ import { pathToFileURL } from 'node:url'
 const patterns = [
   ['remote HTML resource', /\b(?:src|href)\s*=\s*["']https?:\/\//gi],
   ['remote CSS resource', /url\(\s*["']?https?:\/\//gi],
-  ['remote JavaScript endpoint', /\b(?:fetch|WebSocket|EventSource)\s*\(\s*["'`](?:https?|wss?):\/\//gi],
+  [
+    'remote JavaScript endpoint',
+    /\b(?:fetch|WebSocket|EventSource)\s*\(\s*["'`](?:https?|wss?):\/\//gi,
+  ],
 ]
 
 export function checkRemoteReferences(text) {

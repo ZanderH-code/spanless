@@ -50,9 +50,7 @@ export function parseTimestamp(value: unknown): number | undefined {
     : undefined
 }
 
-export function suggestFields(
-  records: RawRecord[],
-): Partial<Record<FieldName, FieldSuggestion>> {
+export function suggestFields(records: RawRecord[]): Partial<Record<FieldName, FieldSuggestion>> {
   const sample = records.slice(0, 500)
   if (!sample.length) return {}
   const paths = discoverPaths(sample.map(({ value }) => value))

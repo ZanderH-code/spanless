@@ -46,9 +46,7 @@ describe('suggestFields', () => {
   })
 
   it('requires sixty percent coverage', () => {
-    expect(
-      suggestFields(records([{ request_id: 'a' }, {}, {}, {}, {}])).traceId,
-    ).toBeUndefined()
+    expect(suggestFields(records([{ request_id: 'a' }, {}, {}, {}, {}])).traceId).toBeUndefined()
   })
 
   it('requires a fifteen point lead over the runner-up', () => {

@@ -2,7 +2,12 @@ import { useState, type FormEvent } from 'react'
 import type { FieldMapping, ImportMeta } from '../domain/types'
 import { validateMapping } from '../domain/analyze'
 
-export function MappingPanel({ meta, initial, onAnalyze, onReset }: {
+export function MappingPanel({
+  meta,
+  initial,
+  onAnalyze,
+  onReset,
+}: {
   meta: ImportMeta
   initial: FieldMapping
   onAnalyze(mapping: FieldMapping): void
@@ -25,8 +30,8 @@ export function MappingPanel({ meta, initial, onAnalyze, onReset }: {
   }
 
   return (
-    <main>
-      <p>Spanless / Import</p>
+    <main className="mapping-screen">
+      <p className="eyebrow">Spanless / Import</p>
       <h1>Map log fields</h1>
       <p>
         {meta.validRecords.toLocaleString()} valid records · {meta.invalidLines.toLocaleString()}{' '}
@@ -44,7 +49,7 @@ export function MappingPanel({ meta, initial, onAnalyze, onReset }: {
           </ul>
         </details>
       )}
-      <form onSubmit={submit}>
+      <form className="mapping-form" onSubmit={submit}>
         {fields.map(({ key, label, required }) => (
           <label key={key}>
             {label}
@@ -66,10 +71,14 @@ export function MappingPanel({ meta, initial, onAnalyze, onReset }: {
           </label>
         ))}
         {error && <p role="alert">{error}</p>}
-        <button type="submit">Build timelines</button>
-        <button type="button" onClick={onReset}>
-          Import new
-        </button>
+        <div className="form-actions">
+          <button className="button primary" type="submit">
+            Build timelines
+          </button>
+          <button className="button secondary" type="button" onClick={onReset}>
+            Import new
+          </button>
+        </div>
       </form>
     </main>
   )

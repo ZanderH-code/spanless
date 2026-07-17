@@ -27,7 +27,8 @@ export function createWorkerHandler(
       }
 
       const records: RawRecord[] = []
-      const diagnostics: Extract<WorkerResponse, { type: 'IMPORT_READY' }>['meta']['diagnostics'] = []
+      const diagnostics: Extract<WorkerResponse, { type: 'IMPORT_READY' }>['meta']['diagnostics'] =
+        []
       let invalidLines = 0
       let nonEmptyLines = 0
       for (let fileIndex = 0; fileIndex < request.files.length; fileIndex += 1) {
@@ -106,8 +107,7 @@ export function createWorkerHandler(
         post({ type: 'PROGRESS', sessionId: sessionId!, phase: 'analyzing', completed, total }),
       )
       if (!result.summaries.length) {
-        const traceRejected =
-          result.exclusions.missingTraceId + result.exclusions.invalidTraceId
+        const traceRejected = result.exclusions.missingTraceId + result.exclusions.invalidTraceId
         error(
           traceRejected === total ? 'NO_USABLE_TRACE_IDS' : 'NO_USABLE_TIMESTAMPS',
           traceRejected === total

@@ -7,7 +7,9 @@ async function analyzeSample(page: import('@playwright/test').Page) {
   await expect(page.getByRole('heading', { name: 'Request timelines' })).toBeVisible()
 }
 
-test('analyzes the built-in sample and exports evidence without network requests', async ({ page }) => {
+test('analyzes the built-in sample and exports evidence without network requests', async ({
+  page,
+}) => {
   await page.goto('./')
   await page.waitForLoadState('networkidle')
   const requests: string[] = []
@@ -23,6 +25,13 @@ test('analyzes the built-in sample and exports evidence without network requests
   await expect(page.getByRole('complementary', { name: 'Event details' })).toContainText(
     'Connection pool timeout',
   )
+  if (process.env.UPDATE_SCREENSHOT) {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await expect(page.getByRole('heading', { name: 'Request timelines' })).toBeVisible()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForTimeout(100)
+    await page.screenshot({ path: 'docs/assets/spanless-workspace.png', fullPage: true })
+  }
 
   const markdown = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export Markdown' }).click()
@@ -39,10 +48,39 @@ test('keeps the workspace usable at 360 pixels', async ({ page }) => {
   await analyzeSample(page)
   await page.getByRole('button', { name: /req-failed/i }).click()
 
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
   expect(overflow).toBeLessThanOrEqual(0)
   await expect(page.getByRole('button', { name: 'Import new' })).toBeVisible()
   await expect(page.getByRole('searchbox')).toBeVisible()
+})
+
+test('provides accessible focus, targets, severity, overflow, and reduced motion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('./')
+
+  const sample = page.getByRole('button', { name: 'Try sample' })
+  expect((await sample.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  await sample.focus()
+  const focusRing = await sample.evaluate((element) => getComputedStyle(element).outlineWidth)
+  expect(Number.parseFloat(focusRing)).toBeGreaterThanOrEqual(2)
+
+  await sample.click()
+  await page.getByRole('button', { name: 'Build timelines' }).click()
+  await page.getByRole('button', { name: /req-failed/i }).click()
+  const timeline = page.getByLabel('Service timeline')
+  await expect(timeline.getByText('error', { exact: true }).first()).toBeVisible()
+  expect(await timeline.evaluate((element) => getComputedStyle(element).overflowX)).toBe('auto')
+
+  const event = timeline.getByRole('button', { name: /event at.*database.*error/i })
+  expect(await event.evaluate((element) => getComputedStyle(element).transitionDuration)).not.toBe(
+    '0s',
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await event.evaluate((element) => getComputedStyle(element).transitionDuration)).toBe('0s')
 })
 
 test('analyzes the standard 10,000-event benchmark within ten seconds', async ({ page }) => {

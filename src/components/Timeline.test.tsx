@@ -4,7 +4,12 @@ import { describe, expect, it, vi } from 'vitest'
 import type { LogEvent, RequestDetails } from '../domain/types'
 import { Timeline } from './Timeline'
 
-const event = (id: string, service: string, timestamp: number, level: LogEvent['level']): LogEvent => ({
+const event = (
+  id: string,
+  service: string,
+  timestamp: number,
+  level: LogEvent['level'],
+): LogEvent => ({
   id,
   traceId: 'req-1',
   timestamp,
@@ -59,7 +64,14 @@ describe('Timeline', () => {
   })
 
   it('keeps zero-duration requests usable', () => {
-    render(<Timeline request={details([event('0:1', 'api', 1000, 'info')], 1000, 1000)} onSelect={vi.fn()} />)
-    expect(screen.getByRole('button', { name: /event at/i })).toHaveStyle({ '--event-position': '0%' })
+    render(
+      <Timeline
+        request={details([event('0:1', 'api', 1000, 'info')], 1000, 1000)}
+        onSelect={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /event at/i })).toHaveStyle({
+      '--event-position': '0%',
+    })
   })
 })

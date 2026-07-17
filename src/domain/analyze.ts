@@ -36,14 +36,12 @@ export function normalizeLevel(value: unknown): LogLevel {
 export function validateMapping(mapping: FieldMapping): string | undefined {
   if (!mapping.timestamp) return 'Choose a timestamp field.'
   if (!mapping.traceId) return 'Choose a correlation ID field.'
-  if (mapping.timestamp === mapping.traceId) return 'Timestamp and correlation ID must be different.'
+  if (mapping.timestamp === mapping.traceId)
+    return 'Timestamp and correlation ID must be different.'
   return undefined
 }
 
-export function normalizeRecord(
-  record: RawRecord,
-  mapping: FieldMapping,
-): NormalizationResult {
+export function normalizeRecord(record: RawRecord, mapping: FieldMapping): NormalizationResult {
   const traceValue = mapping.traceId ? getPath(record.value, mapping.traceId) : undefined
   if (isMissing(traceValue)) return { reason: 'missingTraceId' }
   const traceId = normalizeTraceId(traceValue)

@@ -50,7 +50,12 @@ describe('filterRequests', () => {
       searchableText: 'req-mixed web gateway api completed',
     })
     expect(
-      filterRequests([matching], { text: 'gateway', service: 'api', level: 'warn', errorsOnly: false }),
+      filterRequests([matching], {
+        text: 'gateway',
+        service: 'api',
+        level: 'warn',
+        errorsOnly: false,
+      }),
     ).toEqual([matching])
   })
 })

@@ -7,7 +7,9 @@ import { useLogWorker } from './useLogWorker'
 export function App({ workerFactory }: { workerFactory?: () => Worker }) {
   const analysis = useLogWorker(workerFactory)
   const importSample = () =>
-    analysis.importFiles([new File([sampleRaw], 'spanless-sample.jsonl', { type: 'application/x-ndjson' })])
+    analysis.importFiles([
+      new File([sampleRaw], 'spanless-sample.jsonl', { type: 'application/x-ndjson' }),
+    ])
 
   if (analysis.status === 'mapping' && analysis.meta && analysis.mapping) {
     return (
@@ -34,8 +36,8 @@ export function App({ workerFactory }: { workerFactory?: () => Worker }) {
 
   if (analysis.status === 'analyzing') {
     return (
-      <main>
-        <p>Spanless / Workspace</p>
+      <main className="status-screen">
+        <p className="eyebrow">Spanless / Workspace</p>
         <h1>Building timelines</h1>
         {analysis.progress && (
           <p role="status">

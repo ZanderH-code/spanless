@@ -1,7 +1,11 @@
 import type { CSSProperties } from 'react'
 import type { LogEvent, RequestDetails } from '../domain/types'
 
-export function Timeline({ request, selectedId, onSelect }: {
+export function Timeline({
+  request,
+  selectedId,
+  onSelect,
+}: {
   request: RequestDetails
   selectedId?: string
   onSelect(event: LogEvent): void
@@ -13,11 +17,11 @@ export function Timeline({ request, selectedId, onSelect }: {
       : Math.max(0, Math.min(100, ((event.timestamp - request.summary.start) / duration) * 100))
 
   return (
-    <div aria-label="Service timeline">
+    <div className="timeline" aria-label="Service timeline">
       {request.summary.services.map((service) => (
-        <div key={service} role="group" aria-label={`${service} service`}>
-          <span>{service}</span>
-          <div>
+        <div className="timeline-row" key={service} role="group" aria-label={`${service} service`}>
+          <span className="service-name">{service}</span>
+          <div className="timeline-track">
             {request.events
               .filter((event) => event.service === service)
               .map((event) => (
@@ -25,12 +29,15 @@ export function Timeline({ request, selectedId, onSelect }: {
                   key={event.id}
                   type="button"
                   aria-pressed={event.id === selectedId}
+                  className={`event-dot level-${event.level}`}
                   aria-label={`Event at ${new Date(event.timestamp).toISOString()}, ${event.service}, ${event.level}: ${event.message}`}
                   style={{ '--event-position': `${position(event)}%` } as CSSProperties}
                   onClick={() => onSelect(event)}
                 >
-                  <span aria-hidden="true">{event.level === 'error' ? '×' : event.level === 'warn' ? '!' : '·'}</span>
-                  <span>{event.level}</span>
+                  <span className="event-symbol" aria-hidden="true">
+                    {event.level === 'error' ? '×' : event.level === 'warn' ? '!' : '·'}
+                  </span>
+                  <span className="severity-label">{event.level}</span>
                 </button>
               ))}
           </div>

@@ -25,9 +25,7 @@ describe('log worker import', () => {
   it('rejects aggregate bytes before parsing', async () => {
     const { handle, messages } = harness({ maxBytes: 2, maxLines: 10, maxDiagnostics: 10 })
     await handle({ type: 'IMPORT', files: [file('abc')] })
-    expect(messages).toEqual([
-      expect.objectContaining({ type: 'ERROR', code: 'SIZE_LIMIT' }),
-    ])
+    expect(messages).toEqual([expect.objectContaining({ type: 'ERROR', code: 'SIZE_LIMIT' })])
   })
 
   it('rejects the entire import above the line limit', async () => {
@@ -57,7 +55,12 @@ describe('log worker import', () => {
       type: 'IMPORT',
       files: [file('{"timestamp":"2026-07-17T10:00:00Z","trace_id":"req-1"}')],
     })
-    expect(messages[0]).toMatchObject({ type: 'PROGRESS', phase: 'reading', completed: 1, total: 1 })
+    expect(messages[0]).toMatchObject({
+      type: 'PROGRESS',
+      phase: 'reading',
+      completed: 1,
+      total: 1,
+    })
     expect(ready(messages)).toMatchObject({
       type: 'IMPORT_READY',
       meta: {
@@ -81,19 +84,31 @@ describe('log worker analysis', () => {
   it('validates mapping and reports unusable required values', async () => {
     const missingTrace = harness()
     await missingTrace.handle({ type: 'IMPORT', files: [file('{"timestamp":1}')] })
-    const traceSession = (ready(missingTrace.messages) as Extract<WorkerResponse, { type: 'IMPORT_READY' }>).meta.sessionId
+    const traceSession = (
+      ready(missingTrace.messages) as Extract<WorkerResponse, { type: 'IMPORT_READY' }>
+    ).meta.sessionId
     await missingTrace.handle({ type: 'ANALYZE', sessionId: traceSession, mapping })
-    expect(missingTrace.messages.at(-1)).toMatchObject({ type: 'ERROR', code: 'NO_USABLE_TRACE_IDS' })
+    expect(missingTrace.messages.at(-1)).toMatchObject({
+      type: 'ERROR',
+      code: 'NO_USABLE_TRACE_IDS',
+    })
 
     const missingTime = harness()
     await missingTime.handle({ type: 'IMPORT', files: [file('{"trace_id":"x"}')] })
-    const timeSession = (ready(missingTime.messages) as Extract<WorkerResponse, { type: 'IMPORT_READY' }>).meta.sessionId
+    const timeSession = (
+      ready(missingTime.messages) as Extract<WorkerResponse, { type: 'IMPORT_READY' }>
+    ).meta.sessionId
     await missingTime.handle({ type: 'ANALYZE', sessionId: timeSession, mapping })
-    expect(missingTime.messages.at(-1)).toMatchObject({ type: 'ERROR', code: 'NO_USABLE_TIMESTAMPS' })
+    expect(missingTime.messages.at(-1)).toMatchObject({
+      type: 'ERROR',
+      code: 'NO_USABLE_TIMESTAMPS',
+    })
 
     const invalid = harness()
     await invalid.handle({ type: 'IMPORT', files: [file('{"timestamp":1,"trace_id":"x"}')] })
-    const invalidSession = (ready(invalid.messages) as Extract<WorkerResponse, { type: 'IMPORT_READY' }>).meta.sessionId
+    const invalidSession = (
+      ready(invalid.messages) as Extract<WorkerResponse, { type: 'IMPORT_READY' }>
+    ).meta.sessionId
     await invalid.handle({
       type: 'ANALYZE',
       sessionId: invalidSession,
@@ -113,7 +128,8 @@ describe('log worker analysis', () => {
         ),
       ],
     })
-    const sessionId = (ready(messages) as Extract<WorkerResponse, { type: 'IMPORT_READY' }>).meta.sessionId
+    const sessionId = (ready(messages) as Extract<WorkerResponse, { type: 'IMPORT_READY' }>).meta
+      .sessionId
     await handle({ type: 'ANALYZE', sessionId, mapping })
     expect(messages).toContainEqual(
       expect.objectContaining({ type: 'PROGRESS', phase: 'analyzing', completed: 2, total: 2 }),

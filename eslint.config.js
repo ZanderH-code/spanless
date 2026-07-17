@@ -7,6 +7,19 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
-    languageOptions: { globals: { document: 'readonly', window: 'readonly', Worker: 'readonly', File: 'readonly', Blob: 'readonly', URL: 'readonly' } },
+    languageOptions: {
+      globals: {
+        document: 'readonly',
+        window: 'readonly',
+        Worker: 'readonly',
+        File: 'readonly',
+        Blob: 'readonly',
+        URL: 'readonly',
+      },
+    },
+  },
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { console: 'readonly', process: 'readonly' } },
   },
 )

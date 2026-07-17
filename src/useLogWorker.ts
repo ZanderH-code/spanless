@@ -32,10 +32,10 @@ export type LogAnalysis = {
 type State = Omit<LogAnalysis, 'importFiles' | 'analyze' | 'selectRequest' | 'reset'>
 
 const initialState = (): State => ({
-    status: 'idle',
-    summaries: [],
-    exclusions: { ...EMPTY_EXCLUSIONS },
-  })
+  status: 'idle',
+  summaries: [],
+  exclusions: { ...EMPTY_EXCLUSIONS },
+})
 
 const defaultWorkerFactory = () => new InlineLogWorker()
 const fields: FieldName[] = ['timestamp', 'traceId', 'service', 'level', 'message']
@@ -66,7 +66,11 @@ export function useLogWorker(workerFactory = defaultWorkerFactory): LogAnalysis 
       worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
         if (generation !== generationRef.current) return
         const message = event.data
-        if ('sessionId' in message && sessionRef.current && message.sessionId !== sessionRef.current) {
+        if (
+          'sessionId' in message &&
+          sessionRef.current &&
+          message.sessionId !== sessionRef.current
+        ) {
           return
         }
         if (message.type === 'PROGRESS') {
@@ -109,7 +113,10 @@ export function useLogWorker(workerFactory = defaultWorkerFactory): LogAnalysis 
         setState((current) => ({
           ...current,
           status: 'error',
-          error: { code: 'WORKER_FAILURE', message: event.message || 'The analysis worker failed.' },
+          error: {
+            code: 'WORKER_FAILURE',
+            message: event.message || 'The analysis worker failed.',
+          },
         }))
       }
       worker.postMessage({ type: 'IMPORT', files: filesToImport })

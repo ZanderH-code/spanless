@@ -59,7 +59,12 @@ describe('Workspace', () => {
     render(
       <Workspace
         summaries={[failedSummary, healthySummary]}
-        exclusions={{ missingTraceId: 1, invalidTraceId: 0, missingTimestamp: 0, invalidTimestamp: 0 }}
+        exclusions={{
+          missingTraceId: 1,
+          invalidTraceId: 0,
+          missingTimestamp: 0,
+          invalidTimestamp: 0,
+        }}
         onSelect={vi.fn()}
         onReset={vi.fn()}
       />,
@@ -82,7 +87,12 @@ describe('Workspace', () => {
       <Workspace
         summaries={[failedSummary, healthySummary]}
         selected={details}
-        exclusions={{ missingTraceId: 0, invalidTraceId: 0, missingTimestamp: 0, invalidTimestamp: 0 }}
+        exclusions={{
+          missingTraceId: 0,
+          invalidTraceId: 0,
+          missingTimestamp: 0,
+          invalidTimestamp: 0,
+        }}
         onSelect={onSelect}
         onReset={vi.fn()}
       />,
