@@ -57,21 +57,25 @@ stored remotely, or included in telemetry.
 - OpenTelemetry trace import or export.
 - AI-generated summaries or root-cause claims.
 - Accounts, saved cloud projects, collaboration, or a backend.
-- Files larger than 50 MB or unbounded in-memory analysis.
+- Imports larger than 25 MiB in aggregate or 100,000 non-empty lines.
 
 These are deferred because they do not improve the core proof: reconstructing a
-request from structured logs. The UI will state the 50 MB limit before reading a
-file and reject larger inputs without partially processing them.
+request from structured logs. The UI states both limits before import. An
+over-limit import fails atomically and produces no partial dataset.
 
 ## Primary Workflow
 
 1. The landing state explains the privacy model and offers **Try sample**,
    **Choose files**, and drag-and-drop.
-2. The parser reads each non-empty line as a JSON object. Invalid lines are
-   counted and shown with their file and line number; valid lines remain usable.
+2. Before reading, the worker rejects files whose aggregate `File.size` exceeds
+   25 MiB. It then reads each non-empty line as a JSON object. Invalid lines are
+   counted; at most the first 100 diagnostics retain file, line, and error text.
+   Valid lines remain usable. More than 100,000 non-empty lines rejects the
+   entire import.
 3. Field detection proposes mappings for timestamp, correlation ID, service,
    level, and message. The user can correct any proposal before analysis.
-4. Normalization converts mapped values into a stable event model. Events with
+4. The UI sends the confirmed mapping back to the same worker session.
+   Normalization converts mapped values into a stable event model. Events with
    missing or invalid timestamps or correlation IDs are excluded with explicit
    reasons; optional fields receive visible fallbacks.
 5. Events are grouped by correlation ID and sorted by timestamp, then source
@@ -92,10 +96,19 @@ type LogEvent = {
   service: string
   level: string
   message: string
-  source: { file: string; line: number }
+  source: { file: string; fileIndex: number; line: number }
   raw: Record<string, unknown>
 }
 ```
+
+`fileIndex` is the zero-based order in which files were supplied, and `line` is
+one-based. Event IDs are `${fileIndex}:${line}`. Events sort by timestamp,
+`fileIndex`, then line. This makes equal timestamps and duplicate filenames
+deterministic.
+
+Correlation IDs are normalized with `String(value).trim()`. Empty strings and
+non-finite numbers are rejected, so numeric `1` and string `"1"` intentionally
+belong to the same request.
 
 Derived request data includes start time, end time, observed duration, service
 set, event count, error count, first error, and the largest gap between adjacent
@@ -110,11 +123,47 @@ Timestamp parsing accepts finite Unix seconds, Unix milliseconds, and strings
 recognized by `Date.parse`. Numeric values below `1e11` are treated as seconds.
 Invalid or out-of-range results are rejected.
 
-Field detection checks exact, case-insensitive keys from a documented candidate
-list. It scores candidates by the proportion of sampled records containing a
-usable value and chooses a field only when the result is unambiguous. Otherwise,
-the UI requires a manual choice. Nested fields use dot paths such as
-`context.trace_id`.
+Field detection flattens object keys to a maximum depth of three and compares
+the final path segment case-insensitively against these ordered candidates:
+
+- timestamp: `timestamp`, `time`, `ts`, `@timestamp`, `datetime`, `date`
+- correlation ID: `trace_id`, `traceId`, `request_id`, `requestId`,
+  `correlation_id`, `correlationId`
+- service: `service`, `service_name`, `serviceName`, `app`, `application`,
+  `component`
+- level: `level`, `severity`, `log_level`, `logLevel`
+- message: `message`, `msg`, `event`, `body`
+
+Detection uses the first 500 valid records in deterministic import order. A
+timestamp is usable when timestamp normalization succeeds; a correlation ID is
+usable when it is a non-empty string or finite number; the other fields are
+usable when their scalar string form is non-empty. Each full dot path is scored
+as usable records divided by sampled records. A suggestion is made only when
+the top score is at least 0.60 and exceeds the runner-up by at least 0.15; ties
+are left unmapped. Timestamp and correlation ID are required. Service, level,
+and message may be unmapped and fall back to `unknown-service`, `unknown`, and
+an empty string. Nested fields use dot paths such as `context.trace_id`.
+
+## Filters and Exports
+
+Filters affect the request list, not the events shown in the selected request;
+the timeline always retains full request context. Each filter is an independent
+request predicate, and all active predicates must pass; they do not need to
+match the same event. Text search is case-insensitive and passes when the trace
+ID, any service name, or any event message matches. A service or level filter
+passes when any event has that normalized value. Errors-only passes when the
+request's normalized error count is nonzero.
+
+JSON export uses `{ schemaVersion: 1, exportedAt, request, events }`. It contains
+normalized summary fields and deterministically ordered events, including source
+filename and line, but excludes each event's raw object. Timestamps are ISO 8601
+UTC strings.
+
+Markdown export contains the trace ID, summary metrics, first error when present,
+largest observed gap, and an ordered event table. User-controlled values escape
+backslash, pipe, backtick, brackets, angle brackets, exclamation mark, and line
+breaks so messages cannot create links, images, HTML, or new table cells. The
+report labels conclusions as observed evidence rather than root cause.
 
 ## Interface
 
@@ -132,7 +181,8 @@ The application has two states:
 
 - Header with dataset summary and **Import new** action.
 - Filter controls for text, service, level, and errors-only mode.
-- Request list ordered by latest start time by default.
+- Request list ordered by start time descending, then normalized trace ID in
+  ascending Unicode code-point order.
 - Timeline with one row per service and events positioned relative to the
   selected request duration.
 - Keyboard-accessible event markers with level, time, message, and source.
@@ -153,7 +203,10 @@ Spanless is a static React and TypeScript application built with Vite.
 File / sample input
        |
        v
-Web Worker: parse -> sample -> normalize -> group -> derive
+Web Worker: parse + suggest mappings <-> confirmed UI mapping
+       |
+       v
+Web Worker: normalize + group + derive -> request summaries/details
        |
        v
 React state: import summary + request summaries + selected request
@@ -162,24 +215,51 @@ React state: import summary + request summaries + selected request
 Filters / request list / timeline / event details / export
 ```
 
-Parsing and analysis run in a Web Worker so malformed or moderately large files
-cannot block interface interaction. The worker returns serializable domain
-objects only. React owns view state; no state library is needed. Browser File,
-Blob, URL, and Worker APIs cover import and export without extra dependencies.
+Parsing and analysis use one stateful Web Worker per import:
 
-The production application has no network calls. Static assets are bundled, and
-fonts use the system stack. GitHub Pages serves the build output.
+1. `IMPORT(files)` checks limits, parses records, retains parsed objects inside
+   the worker, and returns `IMPORT_READY` with a session ID, counts, up to 100
+   diagnostics, discovered paths, and mapping suggestions.
+2. `ANALYZE(sessionId, mapping)` validates the required mapping, normalizes and
+   groups records, discards the parsed-record array, retains normalized requests
+   inside the worker, and returns request summaries only.
+3. `GET_REQUEST(sessionId, traceId)` returns the selected request's events for
+   rendering and export.
+
+React retains only import metadata, request summaries, and the currently
+selected request. Every worker response carries the session ID; stale responses
+are ignored. **Import new** terminates the worker, revokes active download URLs,
+clears React state, and creates a fresh worker. Browser File, Blob, URL, and
+Worker APIs cover import and export without extra dependencies.
+
+After its own HTML, CSS, and JavaScript are loaded, the production application
+initiates no network requests. Static assets are bundled, fonts use the system
+stack, and a document CSP sets `connect-src 'none'` and restricts other resource
+types to same-origin or required `blob:`/`data:` schemes. GitHub Pages serves the
+build output.
+
+Imported records and filenames exist only in worker or React memory for the
+current tab. Spanless uses neither persistent browser storage nor telemetry.
+Exports contain filenames only after an explicit user action. Reloading or
+choosing **Import new** discards the in-memory dataset.
 
 ## Error Handling and Safety
 
-- Reject inputs over 50 MB before reading them.
-- Cap total parsed records at 250,000 and report the limit clearly.
-- Continue past invalid JSON lines while preserving a diagnostic sample.
+- Reject aggregate input over 25 MiB before reading any file.
+- Reject an import after detecting more than 100,000 non-empty lines; do not
+  expose partial analysis.
+- Continue past invalid JSON lines while preserving only the first 100
+  diagnostics and the total invalid count.
 - Never render log messages as HTML.
 - Revoke generated object URLs after downloads.
 - Do not log imported content to the browser console.
 - Do not include analytics, remote fonts, CDNs, or third-party scripts.
 - Show when an analysis is incomplete because of excluded records.
+- Zero valid objects, no usable correlation IDs after mapping, or no usable
+  timestamps produce distinct user-facing errors and no workspace.
+- Analysis cannot start until both required mappings are present and distinct.
+- Starting a new import terminates any active worker. Stale responses are ignored
+  by session ID, so a cancelled analysis cannot replace the new state.
 - Worker failures return a user-facing error and leave the import state usable.
 
 ## Testing and Verification
@@ -192,14 +272,24 @@ Component tests cover mapping validation and the main workspace interactions.
 One browser smoke test imports the bundled sample, selects the failed request,
 inspects its first error, and exports a report.
 
+A generated benchmark fixture contains 10,000 events across 1,000 requests and
+is at most 5 MiB. In Playwright Chromium on GitHub's current `ubuntu-latest`
+runner, file selection through rendered request summaries must complete within
+10 seconds. The measured duration is printed in CI. This is the repeatable proxy
+for the goal of reaching a useful timeline in under one minute on ordinary
+inputs; upper-limit files retain progress feedback but have no hard timing SLA.
+
 Continuous integration runs formatting checks, lint, type checking, unit tests,
-the production build, and the smoke test. The published Pages site is manually
+the production build, and the smoke test. A build check rejects remote asset or
+endpoint URLs in the generated application. The browser test observes network
+activity and confirms that import, analysis, selection, and export initiate no
+requests after the application load. The published Pages site is manually
 checked at desktop and mobile widths before v1.0.0.
 
 ## Repository Deliverables
 
 - Source code and tests under the MIT license.
-- A README with demo, screenshot, quick start, privacy guarantee, supported
+- A README with demo, screenshot, quick start, scoped privacy statement, supported
   fields, limitations, and architecture overview.
 - `CONTRIBUTING.md`, `SECURITY.md`, code of conduct, issue templates, pull
   request template, and `AGENTS.md`.
@@ -207,10 +297,28 @@ checked at desktop and mobile widths before v1.0.0.
 - Sample logs that demonstrate a successful and a failed distributed request.
 - Initial semantic version tag and GitHub release.
 
-## Success Criteria
+## Acceptance Checklist
 
-The design is complete when a new visitor can open the public site, load the
-sample without instructions, identify the first error in the failed request,
-inspect the surrounding service events, and export a readable incident report.
-The repository must install and verify from a clean checkout using documented
-commands, and CI must pass on the public GitHub repository.
+- A new visitor can load the sample without instructions, identify the first
+  error in the failed request, inspect surrounding service events, and export
+  both report formats.
+- Equal timestamps, duplicate filenames, and repeated runs produce identical
+  event and request ordering.
+- The standard 10,000-event benchmark reaches rendered request summaries within
+  10 seconds on the documented CI environment.
+- Imports above either resource limit fail atomically; malformed lines below the
+  limits produce counts and capped diagnostics while valid records remain usable.
+- Missing mappings, zero valid records, zero usable correlation IDs, and worker
+  failure each produce a clear recoverable state.
+- Export fixtures containing Markdown images, links, HTML, pipes, backticks, and
+  newlines cannot create active Markdown or corrupt the table.
+- Production import, analysis, and export cause zero app-initiated network
+  requests, and the build contains no remote assets or endpoints.
+- Every interactive control is keyboard reachable with a visible focus state;
+  event severity has a text or icon cue in addition to color.
+- At 360 px width, import and request inspection remain usable, with timeline
+  overflow scrolling instead of page overflow.
+- A clean checkout installs and passes format, lint, typecheck, unit, browser,
+  privacy, and production-build checks using the documented commands.
+- CI and Pages deployment pass on the public GitHub repository, and the v1.0.0
+  release links to the working public demo.
