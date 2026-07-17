@@ -39,7 +39,7 @@ export function parseTimestamp(value: unknown): number | undefined {
   let timestamp: number
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) return undefined
-    timestamp = Math.abs(value) < 1e11 ? value * 1000 : value
+    timestamp = value < 1e11 ? value * 1000 : value
   } else if (typeof value === 'string' && value.trim()) {
     timestamp = Date.parse(value)
   } else {

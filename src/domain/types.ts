@@ -22,6 +22,7 @@ export type LogEvent = {
   source: { file: string; fileIndex: number; line: number }
   raw: JsonObject
 }
+export type EventSummary = Omit<LogEvent, 'raw'>
 
 export type RequestSummary = {
   traceId: string
@@ -31,7 +32,7 @@ export type RequestSummary = {
   services: string[]
   eventCount: number
   errorCount: number
-  firstError?: LogEvent
+  firstError?: EventSummary
   largestGap?: { duration: number; beforeId: string; afterId: string }
   searchableText: string
   levels: LogLevel[]

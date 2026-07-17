@@ -98,7 +98,18 @@ export function analyzeRecords(
     )
     const start = events[0].timestamp
     const end = events.at(-1)!.timestamp
-    const firstError = events.find(({ level }) => level === 'error')
+    const firstErrorEvent = events.find(({ level }) => level === 'error')
+    const firstError = firstErrorEvent
+      ? {
+          id: firstErrorEvent.id,
+          traceId: firstErrorEvent.traceId,
+          timestamp: firstErrorEvent.timestamp,
+          service: firstErrorEvent.service,
+          level: firstErrorEvent.level,
+          message: firstErrorEvent.message,
+          source: firstErrorEvent.source,
+        }
+      : undefined
     let largestGap: RequestSummary['largestGap']
     for (let index = 1; index < events.length; index += 1) {
       const duration = events[index].timestamp - events[index - 1].timestamp

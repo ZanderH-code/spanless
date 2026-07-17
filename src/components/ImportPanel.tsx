@@ -56,7 +56,13 @@ export function ImportPanel({
         <section className="drop-zone" onDragOver={(event) => event.preventDefault()} onDrop={drop}>
           <label className="button primary">
             <span>Choose log files</span>
-            <input type="file" accept=".jsonl,.ndjson,.log,.txt" multiple onChange={choose} />
+            <input
+              key={status}
+              type="file"
+              accept=".jsonl,.ndjson,.log,.txt"
+              multiple
+              onChange={choose}
+            />
           </label>
           <button
             className="button secondary"

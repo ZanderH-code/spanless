@@ -21,6 +21,7 @@ describe('parseTimestamp', () => {
   it.each([
     [1_720_000_000, 1_720_000_000_000],
     [1_720_000_000_123, 1_720_000_000_123],
+    [-1_000_000_000_000, -1_000_000_000_000_000],
     ['2026-07-17T10:00:00.000Z', Date.parse('2026-07-17T10:00:00.000Z')],
   ])('normalizes %j', (input, expected) => {
     expect(parseTimestamp(input)).toBe(expected)

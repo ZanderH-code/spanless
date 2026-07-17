@@ -107,6 +107,9 @@ describe('request analysis', () => {
       firstError: { id: '0:2' },
       largestGap: { duration: 4_000_000, beforeId: '0:1', afterId: '0:2' },
     })
+    expect(result.summaries.find(({ traceId }) => traceId === 'z')).not.toHaveProperty(
+      'firstError.raw',
+    )
   })
 
   it('counts every exclusion reason separately', () => {

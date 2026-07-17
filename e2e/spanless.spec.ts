@@ -28,6 +28,7 @@ test('analyzes the built-in sample and exports evidence without network requests
   if (process.env.UPDATE_SCREENSHOT) {
     await page.setViewportSize({ width: 1440, height: 1000 })
     await expect(page.getByRole('heading', { name: 'Request timelines' })).toBeVisible()
+    await page.getByText('Raw JSON', { exact: true }).click()
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.waitForTimeout(100)
     await page.screenshot({ path: 'docs/assets/spanless-workspace.png', fullPage: true })

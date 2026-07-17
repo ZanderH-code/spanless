@@ -519,6 +519,16 @@ input[type='search'] {
   margin: 0;
   font-family: ui-monospace, monospace;
 }
+.event-details details {
+  margin-top: 1rem;
+}
+.event-details summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
 .event-details pre {
   max-height: 260px;
   overflow: auto;

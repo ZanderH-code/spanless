@@ -31,6 +31,8 @@ export function Workspace({
     errorsOnly: false,
   })
   const [selectedEvent, setSelectedEvent] = useState<LogEvent>()
+  const inspectedEvent =
+    selectedEvent && selected?.summary.traceId === selectedEvent.traceId ? selectedEvent : undefined
   const visible = filterRequests(summaries, filters)
   const services = useMemo(
     () => [...new Set(summaries.flatMap(({ services }) => services))].sort(),
@@ -164,10 +166,10 @@ export function Workspace({
               </div>
               <Timeline
                 request={selected}
-                selectedId={selectedEvent?.id}
+                selectedId={inspectedEvent?.id}
                 onSelect={setSelectedEvent}
               />
-              <EventDetails event={selectedEvent} />
+              <EventDetails event={inspectedEvent} />
             </>
           )}
         </section>
