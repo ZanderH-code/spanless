@@ -2,6 +2,18 @@
   "name": "spanless",
   "private": true,
   "version": "0.1.0",
+  "description": "Reconstruct request timelines from structured logs locally in your browser.",
+  "license": "MIT",
+  "author": "ZanderH-code",
+  "homepage": "https://zanderh-code.github.io/spanless/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ZanderH-code/spanless.git"
+  },
+  "bugs": "https://github.com/ZanderH-code/spanless/issues",
+  "engines": {
+    "node": ">=22"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
