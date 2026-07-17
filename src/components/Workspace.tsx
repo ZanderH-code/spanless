@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import type { ExclusionCounts, LogEvent, LogLevel, RequestDetails, RequestSummary } from '../domain/types'
 import { filterRequests, type RequestFilters } from '../domain/filters'
 import { EventDetails } from './EventDetails'
+import { Timeline } from './Timeline'
+import { downloadText, exportJson, exportMarkdown } from '../domain/exports'
 
 export function Workspace({ summaries, selected, exclusions, onSelect, onReset }: {
   summaries: RequestSummary[]
@@ -99,21 +101,21 @@ export function Workspace({ summaries, selected, exclusions, onSelect, onReset }
             <>
               <h2>{selected.summary.traceId}</h2>
               <p>{selected.summary.eventCount} events across {selected.summary.services.length} services</p>
-              <div aria-label="Request events">
-                {selected.events.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-label={`${item.service} ${item.level} ${item.message}`}
-                    onClick={() => setSelectedEvent(item)}
-                  >
-                    <time dateTime={new Date(item.timestamp).toISOString()}>
-                      {new Date(item.timestamp).toISOString().slice(11, 23)}
-                    </time>{' '}
-                    <span>{item.service}</span> <span>{item.level}</span> <span>{item.message}</span>
-                  </button>
-                ))}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => downloadText('spanless-request.md', exportMarkdown(selected), 'text/markdown')}
+                >
+                  Export Markdown
+                </button>
+                <button
+                  type="button"
+                  onClick={() => downloadText('spanless-request.json', exportJson(selected), 'application/json')}
+                >
+                  Export JSON
+                </button>
               </div>
+              <Timeline request={selected} selectedId={selectedEvent?.id} onSelect={setSelectedEvent} />
               <EventDetails event={selectedEvent} />
             </>
           )}

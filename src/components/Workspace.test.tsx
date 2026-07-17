@@ -90,7 +90,7 @@ describe('Workspace', () => {
 
     await user.click(screen.getByRole('button', { name: /req-ok/i }))
     expect(onSelect).toHaveBeenCalledWith('req-ok')
-    await user.click(screen.getByRole('button', { name: /^database error/i }))
+    await user.click(screen.getByRole('button', { name: /event at.*database.*error/i }))
     expect(screen.getByText(/"unsafe"/i)).toBeInTheDocument()
     expect(container.querySelector('img')).toBeNull()
   })
